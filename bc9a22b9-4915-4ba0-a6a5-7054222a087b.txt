@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aman Sharma Mail</title>
+<style>
+  :root {
+    --ink: #1c2230;
+    --ink-2: #4a5366;
+    --ink-3: #7a8396;
+    --accent: #3b5bdb;
+    --accent-ink: #ffffff;
+    --line: rgba(28, 34, 48, 0.09);
+    --radius: 16px;
+    --space: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    color: var(--ink);
+    height: 100vh; overflow: hidden;
+    background: #e9edf3;
+  }
+
+  /* Liquid glass surface: translucent, blurred, thin highlight edge */
+  .glass {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 1px 2px rgba(28, 34, 48, 0.04), 0 8px 24px rgba(28, 34, 48, 0.06);
+  }
+
+  .app { display: flex; flex-direction: column; height: 100vh; padding: 16px; gap: 16px; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; gap: 24px; padding: 12px 20px; border-radius: 20px; }
+  .brand { font-weight: 650; font-size: 18px; letter-spacing: -0.01em; white-space: nowrap; }
+  .search { flex: 1; max-width: 560px; }
+  .search input {
+    width: 100%; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6);
+    font: inherit; color: var(--ink); outline: none;
+  }
+  .search input:focus { border-color: var(--accent); }
+  .search input::placeholder { color: var(--ink-3); }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; margin-left: auto;
+    display: grid; place-items: center; font-size: 13px; font-weight: 600;
+    background: var(--ink); color: #fff;
+  }
+
+  .main { flex: 1; display: flex; gap: 16px; min-height: 0; }
+
+  /* Sidebar */
+  .sidebar { width: 220px; border-radius: 20px; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .compose-btn {
+    border: none; cursor: pointer; font: inherit; font-weight: 600;
+    padding: 12px 16px; border-radius: 12px; margin: 0 4px 16px;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .compose-btn:hover { background: #3251c4; }
+  .nav-item {
+    padding: 9px 12px; border-radius: 10px; cursor: pointer; color: var(--ink-2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .nav-item:hover { background: rgba(28, 34, 48, 0.05); }
+  .nav-item.active { background: rgba(255, 255, 255, 0.9); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(28,34,48,.06); }
+  .badge { background: var(--accent); color: #fff; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+
+  /* List */
+  .list-pane { width: 360px; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .list-head { padding: 16px 20px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .list { overflow-y: auto; flex: 1; }
+  .mail-item { padding: 14px 20px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .mail-item:hover { background: rgba(255, 255, 255, 0.5); }
+  .mail-item.selected { background: rgba(255, 255, 255, 0.9); }
+  .mail-item .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .mail-item .from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .mail-item .subj { font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail-item .snip { font-size: 13px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail-item.unread .from, .mail-item.unread .subj { font-weight: 650; color: var(--ink); }
+  .mail-item .time { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+  .label { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: rgba(28,34,48,.07); color: var(--ink-2); margin-left: 6px; vertical-align: middle; }
+
+  /* Viewer */
+  .view-pane { flex: 1; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .view-scroll { flex: 1; overflow-y: auto; padding: 32px; }
+  .empty { color: var(--ink-3); padding: 32px; }
+  .thread-title { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .thread-note { font-size: 13px; color: var(--ink-3); margin-bottom: 24px; }
+  .msg { padding: 16px 20px; border-radius: 14px; margin-bottom: 12px; background: rgba(255,255,255,.7); border: 1px solid var(--line); }
+  .msg .meta { font-size: 13px; color: var(--ink-3); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
+  .msg .meta b { color: var(--ink); font-weight: 600; }
+  .msg .body { white-space: pre-wrap; }
+  .reply-box { padding: 16px 32px 24px; border-top: 1px solid var(--line); }
+
+  /* Form controls */
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .field input, .field textarea, .field select, .reply-box textarea, .agent-instr {
+    width: 100%; font: inherit; color: var(--ink);
+    border: 1px solid var(--line); background: rgba(255,255,255,.75);
+    border-radius: 10px; padding: 10px 12px; outline: none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus, .reply-box textarea:focus, .agent-instr:focus { border-color: var(--accent); }
+  .reply-box textarea { min-height: 88px; resize: vertical; }
+
+  .btn {
+    border: none; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px;
+    padding: 9px 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+  }
+  .btn:hover { background: #3251c4; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.ghost { background: rgba(255,255,255,.8); color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: #fff; }
+  .btn.danger { background: #fff; color: #b42318; border: 1px solid var(--line); }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+
+  /* Cards for settings pages */
+  .section-title { font-size: 16px; font-weight: 650; margin-bottom: 4px; }
+  .card { padding: 24px; border-radius: 16px; margin-bottom: 16px; }
+  .card p { color: var(--ink-2); font-size: 14px; margin-bottom: 16px; }
+  .addr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .addr-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .addr-item:last-child { border-bottom: none; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .small { font-size: 13px; color: var(--ink-3); }
+  .hidden { display: none !important; }
+
+  /* Compose modal */
+  .overlay { position: fixed; inset: 0; background: rgba(28,34,48,.25); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .overlay.show { display: flex; }
+  .modal { width: min(540px, 92vw); border-radius: 20px; padding: 24px; background: rgba(255,255,255,.9); }
+  .modal h2 { font-size: 18px; margin-bottom: 20px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 64px; padding: 12px 8px; }
+    .nav-item .label-text, .compose-btn span { display: none; }
+    .list-pane { width: 280px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar glass">
+    <div class="brand">Aman Sharma</div>
+    <div class="search"><input id="searchInput" placeholder="Search mail"></div>
+    <div class="avatar">AS</div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar glass">
+      <button class="compose-btn" id="composeBtn"><span>Compose</span></button>
+      <div class="nav-item active" data-view="inbox"><span class="label-text">Inbox</span><span class="badge" id="inboxCount">0</span></div>
+      <div class="nav-item" data-view="sent"><span class="label-text">Sent</span></div>
+      <div class="nav-item" data-view="addresses"><span class="label-text">Email addresses</span></div>
+      <div class="nav-item" data-view="agents"><span class="label-text">AI agent</span></div>
+    </aside>
+
+    <section class="list-pane glass" id="listPane">
+      <div class="list-head" id="listHead">Inbox</div>
+      <div class="list" id="mailList"></div>
+    </section>
+
+    <section class="view-pane glass" id="viewPane">
+      <div class="view-scroll" id="viewScroll"></div>
+    </section>
+  </div>
+</div>
+
+<div class="overlay" id="composeOverlay">
+  <div class="modal">
+    <h2>New message</h2>
+    <div class="field"><label>From</label><select id="cFrom"></select></div>
+    <div class="field"><label>To</label><input id="cTo" placeholder="name@example.com"></div>
+    <div class="field"><label>Subject</label><input id="cSubject" placeholder="Subject"></div>
+    <div class="field"><label>Message</label><textarea id="cBody" rows="6"></textarea></div>
+    <div class="btn-row">
+      <button class="btn ghost" id="cCancel">Cancel</button>
+      <button class="btn" id="cSend">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "aman_mail_v1";
+let state = JSON.parse(localStorage.getItem(KEY) || "null") || { owner: "Aman Sharma", accounts: [], threads: [] };
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtDate(d) { return new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
+
+let currentView = "inbox", selectedThread = null, searchTerm = "";
+
+function validAddress(a) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a); }
+
+function createAddress(address) {
+  address = address.trim().toLowerCase();
+  if (!validAddress(address)) return "Enter a valid email address.";
+  if (state.accounts.some(a => a.address === address)) return "This address already exists.";
+  state.accounts.push({ address, agentEnabled: false, agentInstructions: "Reply politely and briefly on behalf of Aman Sharma. If you lack information, say Aman will reply soon." });
+  save(); return null;
+}
+
+// Placeholder: connect your AI API here.
+async function generateAIReply(account, thread, incomingBody) {
+  // Example: await fetch("/api/agent", { method: "POST", body: JSON.stringify({ instructions: account.agentInstructions, history: thread.messages, incomingBody }) })
+  return "Hello,\n\nThank you for your email. I have received it and will get back to you shortly.\n\nRegards,\nAman Sharma";
+}
+
+// Backend webhook calls this when mail arrives at a custom domain address.
+async function receiveMail({ to, from, subject, body }) {
+  const account = state.accounts.find(a => a.address === to.toLowerCase());
+  if (!account) return false;
+  let thread = state.threads.find(t => t.account === account.address && t.withAddr === from && t.subject === subject);
+  if (!thread) {
+    thread = { id: uid(), account: account.address, withAddr: from, subject, messages: [], unread: true, agentStopped: false };
+    state.threads.push(thread);
+  }
+  thread.messages.push({ dir: "in", from, to: account.address, body, date: Date.now(), agent: false });
+  thread.unread = true;
+  save(); render();
+
+  // The agent keeps replying until you reply in this thread.
+  if (account.agentEnabled && !thread.agentStopped) {
+    const reply = await generateAIReply(account, thread, body);
+    if (!thread.agentStopped) {
+      thread.messages.push({ dir: "out", from: account.address, to: from, body: reply, date: Date.now(), agent: true });
+      save(); render();
+    }
+  }
+  return true;
+}
+
+function sendMail({ from, to, subject, body }) {
+  let thread = state.threads.find(t => t.account === from && t.withAddr === to && t.subject === subject);
+  if (!thread) {
+    thread = { id: uid(), account: from, withAddr: to, subject, messages: [], unread: false, agentStopped: false };
+    state.threads.push(thread);
+  }
+  thread.messages.push({ dir: "out", from, to, body, date: Date.now(), agent: false });
+  thread.agentStopped = true;
+  save();
+  if (state.accounts.some(a => a.address === to)) receiveMail({ to, from, subject, body });
+}
+
+function lastDate(t) { return t.messages.length ? t.messages[t.messages.length - 1].date : 0; }
+
+function getThreads() {
+  let list = state.threads.slice().sort((a, b) => lastDate(b) - lastDate(a));
+  if (currentView === "inbox") list = list.filter(t => t.messages.some(m => m.dir === "in"));
+  if (currentView === "sent") list = list.filter(t => t.messages.some(m => m.dir === "out"));
+  if (searchTerm) list = list.filter(t => (t.subject + t.withAddr + t.messages.map(m => m.body).join(" ")).toLowerCase().includes(searchTerm));
+  return list;
+}
+
+function render() {
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === currentView));
+  const unread = state.threads.filter(t => t.unread && t.messages.some(m => m.dir === "in")).length;
+  const badge = document.getElementById("inboxCount");
+  badge.textContent = unread;
+  badge.classList.toggle("hidden", unread === 0);
+
+  if (currentView === "addresses" || currentView === "agents") {
+    document.getElementById("listPane").classList.add("hidden");
+    if (currentView === "addresses") renderAddresses(); else renderAgents();
+    return;
+  }
+  document.getElementById("listPane").classList.remove("hidden");
+  document.getElementById("listHead").textContent = currentView === "sent" ? "Sent" : "Inbox";
+  renderList();
+  renderThread();
+}
+
+function renderList() {
+  const box = document.getElementById("mailList");
+  const threads = getThreads();
+  if (!threads.length) { box.innerHTML = `<div class="empty">No messages</div>`; return; }
+  box.innerHTML = threads.map(t => {
+    const last = t.messages[t.messages.length - 1];
+    const aiTag = t.messages.some(m => m.agent) ? `<span class="label">AI</span>` : "";
+    return `<div class="mail-item ${t.unread ? "unread" : ""} ${selectedThread === t.id ? "selected" : ""}" data-id="${t.id}">
+      <div class="row"><span class="from">${esc(currentView === "sent" ? "To: " + t.withAddr : t.withAddr)}</span><span class="time">${fmtDate(last.date)}</span></div>
+      <div class="subj">${esc(t.subject || "(No subject)")}${aiTag}</div>
+      <div class="snip">${esc(last.body.slice(0, 80))}</div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".mail-item").forEach(el => el.onclick = () => {
+    selectedThread = el.dataset.id;
+    const t = state.threads.find(x => x.id === selectedThread);
+    if (t) { t.unread = false; save(); }
+    render();
+  });
+}
+
+function renderThread() {
+  const pane = document.getElementById("viewPane");
+  const scroll = document.getElementById("viewScroll");
+  pane.querySelector(".reply-box")?.remove();
+  const t = state.threads.find(x => x.id === selectedThread);
+  if (!t) { scroll.innerHTML = `<div class="empty">Select a message to read it.</div>`; return; }
+
+  const note = t.agentStopped
+    ? "AI agent is off for this thread because you replied."
+    : (t.messages.some(m => m.agent) ? "AI agent is handling this thread until you reply." : "");
+
+  scroll.innerHTML = `
+    <div class="thread-title">${esc(t.subject || "(No subject)")}</div>
+    <div class="thread-note">${note}</div>
+    ${t.messages.map(m => `
+      <div class="msg">
+        <div class="meta"><span><b>${esc(m.from)}</b> to ${esc(m.to)}${m.agent ? ' <span class="label">AI agent</span>' : ""}</span><span>${fmtDate(m.date)}</span></div>
+        <div class="body">${esc(m.body)}</div>
+      </div>`).join("")}`;
+  scroll.scrollTop = scroll.scrollHeight;
+
+  const box = document.createElement("div");
+  box.className = "reply-box";
+  box.innerHTML = `
+    <textarea id="replyText" placeholder="Write a reply"></textarea>
+    <div class="btn-row"><button class="btn" id="replySend">Send reply</button></div>`;
+  pane.appendChild(box);
+  document.getElementById("replySend").onclick = () => {
+    const text = document.getElementById("replyText").value.trim();
+    if (!text) return;
+    sendMail({ from: t.account, to: t.withAddr, subject: t.subject, body: text });
+    render();
+  };
+}
+
+function renderAddresses() {
+  const pane = document.getElementById("viewScroll");
+  document.getElementById("viewPane").querySelector(".reply-box")?.remove();
+  pane.innerHTML = `
+    <div class="thread-title">Email addresses</div>
+    <div class="thread-note">Use an address on your custom domain. Mail reaches this app only after your domain's MX records point to your mail backend.</div>
+
+    <div class="card glass">
+      <div class="section-title">Create an address</div>
+      <p>Enter the full address you want to use.</p>
+      <div class="field"><label>Email address</label><input id="newAddr" placeholder="aman@yourdomain.com"></div>
+      <div class="small" id="addrMsg" style="margin-bottom:12px"></div>
+      <button class="btn" id="createAddr">Create address</button>
+    </div>
+
+    <div class="card glass">
+      <div class="section-title">Your addresses</div>
+      ${state.accounts.length ? state.accounts.map(a => `
+        <div class="addr-row addr-item">
+          <span>${esc(a.address)}</span>
+          <button class="btn danger" data-del="${esc(a.address)}">Delete</button>
+        </div>`).join("") : `<p>No addresses yet.</p>`}
+    </div>
+
+    <div class="card glass">
+      <div class="section-title">Test incoming mail</div>
+      <p>Simulate a message arriving at one of your addresses, without a backend.</p>
+      <div class="field"><label>Receiving address</label><select id="simTo">${state.accounts.map(a => `<option>${esc(a.address)}</option>`).join("")}</select></div>
+      <div class="field"><label>Sender</label><input id="simFrom" value="client@example.com"></div>
+      <div class="field"><label>Subject</label><input id="simSubj" value="Project call"></div>
+      <div class="field"><label>Message</label><textarea id="simBody" rows="3">Hi Aman, are you free for a call this week?</textarea></div>
+      <button class="btn" id="simBtn" ${state.accounts.length ? "" : "disabled"}>Receive message</button>
+    </div>`;
+
+  document.getElementById("createAddr").onclick = () => {
+    const err = createAddress(document.getElementById("newAddr").value);
+    document.getElementById("addrMsg").textContent = err || "Address created.";
+    if (!err) render();
+  };
+  pane.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const addr = b.dataset.del;
+    state.accounts = state.accounts.filter(a => a.address !== addr);
+    state.threads = state.threads.filter(t => t.account !== addr);
+    save(); render();
+  });
+  const sim = document.getElementById("simBtn");
+  if (sim) sim.onclick = () => receiveMail({
+    to: document.getElementById("simTo").value,
+    from: document.getElementById("simFrom").value,
+    subject: document.getElementById("simSubj").value,
+    body: document.getElementById("simBody").value
+  });
+}
+
+function renderAgents() {
+  const pane = document.getElementById("viewScroll");
+  document.getElementById("viewPane").querySelector(".reply-box")?.remove();
+  if (!state.accounts.length) {
+    pane.innerHTML = `<div class="thread-title">AI agent</div><p class="small">Create an email address first.</p>`;
+    return;
+  }
+  pane.innerHTML = `
+    <div class="thread-title">AI agent</div>
+    <div class="thread-note">Turn the agent on per address. It replies to incoming mail until you reply in that thread.</div>
+    ${state.accounts.map((a, i) => `
+      <div class="card glass">
+        <div class="addr-row">
+          <div class="section-title">${esc(a.address)}</div>
+          <label class="toggle"><input type="checkbox" data-agent="${i}" ${a.agentEnabled ? "checked" : ""}> Agent on</label>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Instructions</label>
+          <textarea class="agent-instr" rows="3" data-instr="${i}">${esc(a.agentInstructions)}</textarea>
+        </div>
+        <button class="btn ghost" data-save="${i}">Save</button>
+      </div>`).join("")}`;
+
+  pane.querySelectorAll("[data-agent]").forEach(c => c.onchange = () => {
+    state.accounts[c.dataset.agent].agentEnabled = c.checked; save();
+  });
+  pane.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
+    const i = b.dataset.save;
+    state.accounts[i].agentInstructions = pane.querySelector(`[data-instr="${i}"]`).value;
+    save(); b.textContent = "Saved";
+    setTimeout(() => b.textContent = "Save", 1200);
+  });
+}
+
+document.querySelectorAll(".nav-item").forEach(n => n.onclick = () => {
+  currentView = n.dataset.view; selectedThread = null; render();
+});
+document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.toLowerCase(); renderList(); };
+
+const overlay = document.getElementById("composeOverlay");
+document.getElementById("composeBtn").onclick = () => {
+  if (!state.accounts.length) { currentView = "addresses"; render(); return; }
+  document.getElementById("cFrom").innerHTML = state.accounts.map(a => `<option>${esc(a.address)}</option>`).join("");
+  overlay.classList.add("show");
+};
+document.getElementById("cCancel").onclick = () => overlay.classList.remove("show");
+document.getElementById("cSend").onclick = () => {
+  const from = document.getElementById("cFrom").value;
+  const to = document.getElementById("cTo").value.trim();
+  const subject = document.getElementById("cSubject").value.trim() || "(No subject)";
+  const body = document.getElementById("cBody").value.trim();
+  if (!validAddress(to) || !body) { alert("Add a recipient and a message."); return; }
+  sendMail({ from, to, subject, body });
+  ["cTo", "cSubject", "cBody"].forEach(id => document.getElementById(id).value = "");
+  overlay.classList.remove("show");
+  currentView = "sent"; selectedThread = null; render();
+};
+
+render();
+</script>
+</body>
+</html>
